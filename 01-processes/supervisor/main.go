@@ -25,10 +25,12 @@ func main() {
 	}
 
 	backoff := 100 * time.Millisecond
+	// Keep starting the worker until it succeeds or we run out of attempts.
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		cmd := exec.Command(self, "worker", strconv.Itoa(attempt))
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 
+		// A nil error means the worker exited with code 0, which is success.
 		err := cmd.Run()
 		if err == nil {
 			fmt.Println("supervisor: worker finished cleanly")
@@ -36,6 +38,7 @@ func main() {
 		}
 		fmt.Printf("supervisor: worker died (%v), restarting in %v\n", err, backoff)
 		time.Sleep(backoff)
+		// Double the wait each time, so a broken worker is not restarted in a tight loop.
 		backoff *= 2
 	}
 	log.Fatal("supervisor: giving up")

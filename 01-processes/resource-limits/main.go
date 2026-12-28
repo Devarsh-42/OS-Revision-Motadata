@@ -10,7 +10,9 @@ import (
 )
 
 func main() {
+	// Cur is the soft limit in force now; Max is the ceiling (hard limit).
 	var limit syscall.Rlimit
+	// Ask the kernel for the current open-file limit.
 	if err := syscall.Getrlimit(syscall.RLIMIT_NOFILE, &limit); err != nil {
 		log.Fatal(err)
 	}
@@ -18,6 +20,7 @@ func main() {
 
 	// Lower the soft limit so that it is quick to reach.
 	limit.Cur = 20
+	// Tell the kernel to apply the new, lower limit.
 	if err := syscall.Setrlimit(syscall.RLIMIT_NOFILE, &limit); err != nil {
 		log.Fatal(err)
 	}
@@ -25,7 +28,9 @@ func main() {
 
 	var files []*os.File
 	for {
+		// Each open file uses one file descriptor.
 		f, err := os.Open("/dev/null")
+		// EMFILE is the kernel error "too many open files".
 		if errors.Is(err, syscall.EMFILE) {
 			fmt.Printf("after %d more files: %v\n", len(files), err)
 			break
@@ -36,6 +41,7 @@ func main() {
 		files = append(files, f) // never closed: this is a descriptor leak
 	}
 
+	// Closing a file gives its descriptor back.
 	for _, f := range files {
 		f.Close()
 	}

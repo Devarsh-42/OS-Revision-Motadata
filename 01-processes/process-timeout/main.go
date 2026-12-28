@@ -15,9 +15,11 @@ func main() {
 }
 
 func run(name, script string) {
+	// This context expires after one second.
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 
+	// Tie the child to the context, so it is stopped when time runs out.
 	cmd := exec.CommandContext(ctx, "sh", "-c", script)
 	// On timeout, send SIGTERM first. The default would be SIGKILL.
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
@@ -25,6 +27,7 @@ func run(name, script string) {
 	cmd.WaitDelay = time.Second
 
 	start := time.Now()
+	// Run returns when the child ends, whether by itself or by a signal.
 	err := cmd.Run()
 	fmt.Printf("%-15s ended after %v: %v\n", name, time.Since(start).Round(time.Second), err)
 }

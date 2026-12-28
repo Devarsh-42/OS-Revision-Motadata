@@ -12,7 +12,9 @@ import (
 
 func main() {
 	const n = 4
+	// WaitGroups count threads: "ready" for started, "done" for finished.
 	var ready, done sync.WaitGroup
+	// Closing this channel later lets all the threads exit together.
 	release := make(chan struct{})
 
 	fmt.Printf("main: PID=%d\n", os.Getpid())
@@ -26,6 +28,7 @@ func main() {
 			<-release // stay alive so the kernel can be asked about us
 		})
 	}
+	// Wait until all threads have started.
 	ready.Wait()
 
 	// The kernel lists every thread of this process here.
@@ -40,5 +43,6 @@ func main() {
 	fmt.Println("\n(the extra ones belong to the Go runtime)")
 
 	close(release)
+	// Wait until all threads have finished.
 	done.Wait()
 }

@@ -13,6 +13,7 @@ import (
 
 func main() {
 	if len(os.Args) > 1 {
+		// The same program plays three roles, chosen by its first argument.
 		switch os.Args[1] {
 		case "middle":
 			middle()
@@ -27,6 +28,7 @@ func main() {
 
 func zombie() {
 	fmt.Println("--- zombie ---")
+	// "true" is a tiny command that exits immediately.
 	cmd := exec.Command("true")
 	if err := cmd.Start(); err != nil {
 		log.Fatal(err)
@@ -44,6 +46,7 @@ func zombie() {
 
 // state returns the State line from /proc/<pid>/status.
 func state(pid int) string {
+	// /proc/<pid>/status is the kernel's live report about a process.
 	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
 	if err != nil {
 		return "no longer exists"
@@ -68,6 +71,7 @@ func runOrphan() {
 }
 
 func middle() {
+	// Start the grandchild and pass it our PID, so it knows who its parent was.
 	cmd := self("orphan", strconv.Itoa(os.Getpid()))
 	cmd.Stdout = os.Stdout
 	if err := cmd.Start(); err != nil {
@@ -81,10 +85,12 @@ func orphan() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// Getppid returns the parent's PID. It changes once the parent has died.
 	for os.Getppid() == parent {
 		time.Sleep(10 * time.Millisecond)
 	}
 	ppid := os.Getppid()
+	// /proc/<pid>/comm holds the name of a process.
 	name, _ := os.ReadFile(fmt.Sprintf("/proc/%d/comm", ppid))
 	fmt.Printf("child %d: PPID changed %d -> %d (adopted by %s)\n",
 		os.Getpid(), parent, ppid, strings.TrimSpace(string(name)))

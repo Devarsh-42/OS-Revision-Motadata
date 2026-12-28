@@ -8,9 +8,11 @@ import (
 	"os/exec"
 )
 
+// A global variable. Each process gets its own copy of it.
 var balance = 100
 
 func main() {
+	// The argument "child" tells this program it was started as the child.
 	if len(os.Args) > 1 && os.Args[1] == "child" {
 		child()
 		return
@@ -25,7 +27,9 @@ func main() {
 		log.Fatal(err)
 	}
 	cmd := exec.Command(self, "child")
+	// Let the child print to the same terminal as the parent.
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	// Run starts the child and waits for it to finish.
 	if err := cmd.Run(); err != nil {
 		log.Fatal(err)
 	}

@@ -18,6 +18,7 @@ type cpuSet [16]uint64
 func main() {
 	runtime.LockOSThread() // affinity belongs to a thread, so stay on this one
 
+	// Read which CPUs the kernel currently lets this thread use.
 	var allowed cpuSet
 	affinity(syscall.SYS_SCHED_GETAFFINITY, &allowed)
 	report("before pinning")
@@ -25,11 +26,13 @@ func main() {
 	// Pick the highest-numbered CPU that we are allowed to use.
 	target := -1
 	for cpu := range len(allowed) * 64 {
+		// Test whether the bit for this CPU is set.
 		if allowed[cpu/64]&(1<<(cpu%64)) != 0 {
 			target = cpu
 		}
 	}
 	var one cpuSet
+	// Build a mask with only the chosen CPU's bit set, then apply it.
 	one[target/64] = 1 << (target % 64)
 	affinity(syscall.SYS_SCHED_SETAFFINITY, &one)
 	report(fmt.Sprintf("pinned to CPU %d", target))
@@ -37,6 +40,7 @@ func main() {
 
 // affinity gets or sets the CPU mask of the calling thread (thread ID 0).
 func affinity(call uintptr, set *cpuSet) {
+	// Call the kernel directly: Go has no ready-made function for this.
 	_, _, errno := syscall.RawSyscall(call, 0, unsafe.Sizeof(*set), uintptr(unsafe.Pointer(set)))
 	if errno != 0 {
 		log.Fatal(errno)
@@ -48,6 +52,7 @@ func report(when string) {
 	var ran []string
 	for range 10 {
 		time.Sleep(10 * time.Millisecond)
+		// /proc/thread-self describes the thread that is reading it.
 		data, err := os.ReadFile("/proc/thread-self/stat")
 		if err != nil {
 			log.Fatal(err)

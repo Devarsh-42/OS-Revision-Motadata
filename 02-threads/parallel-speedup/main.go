@@ -31,13 +31,16 @@ func main() {
 }
 
 func countPrimes(threads int) int64 {
+	// "next" is the next unclaimed number; "total" is the count of primes.
 	var next, total atomic.Int64
+	// A WaitGroup lets main wait for the goroutines to finish.
 	var wg sync.WaitGroup
 	for range threads {
 		wg.Go(func() {
 			runtime.LockOSThread()
 			// Each thread keeps taking the next unclaimed chunk of numbers.
 			for {
+				// Claim a block of numbers. Add is atomic, so no two threads get the same one.
 				from := next.Add(chunk) - chunk
 				if from >= limit {
 					return
@@ -48,6 +51,7 @@ func countPrimes(threads int) int64 {
 						count++
 					}
 				}
+				// Add this block's result to the shared total.
 				total.Add(count)
 			}
 		})
@@ -60,6 +64,7 @@ func isPrime(n int64) bool {
 	if n < 2 {
 		return false
 	}
+	// A number is prime if nothing up to its square root divides it.
 	for d := int64(2); d*d <= n; d++ {
 		if n%d == 0 {
 			return false

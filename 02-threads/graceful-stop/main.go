@@ -16,9 +16,11 @@ func main() {
 	// Cancelled by Ctrl+C, by SIGTERM, or after one second.
 	ctx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
+	// Add a time limit on top of the signal handling.
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 
+	// A WaitGroup lets main wait for the goroutines to finish.
 	var wg sync.WaitGroup
 	for w := 1; w <= 3; w++ {
 		wg.Go(func() {
@@ -27,8 +29,10 @@ func main() {
 		})
 	}
 
+	// Pause here until the context is cancelled.
 	<-ctx.Done()
 	fmt.Printf("main: stop requested (%v), waiting for workers\n", ctx.Err())
+	// Do not exit until every worker has finished its current job.
 	wg.Wait()
 	fmt.Println("main: all workers stopped")
 }
