@@ -1,0 +1,8 @@
+# Binaries
+*.exe
+*.out
+*.test
+bin/
+
+# Local tooling
+.omc/
